@@ -28,12 +28,12 @@ run_experiment() {
 
     echo "$(date '+%H:%M:%S') --- Running: $name ---"
 
-    SEED=$SEED \
-    ITERATIONS=$ITERATIONS \
-    MAX_WALLCLOCK_SECONDS=$MAX_WALLCLOCK \
-    SIGREG_ALPHA=0 \
-    "$@" \
-    torchrun --standalone --nproc_per_node=1 train_gpt_delta.py 2>&1 | tee "$log_file"
+    env SEED=$SEED \
+        ITERATIONS=$ITERATIONS \
+        MAX_WALLCLOCK_SECONDS=$MAX_WALLCLOCK \
+        SIGREG_ALPHA=0 \
+        "$@" \
+        torchrun --standalone --nproc_per_node=1 train_gpt_delta.py 2>&1 | tee "$log_file"
 
     # Extract results
     local params=$(grep "model_params:" "$log_file" | head -1 | grep -oP 'model_params:\K[0-9]+')
@@ -54,13 +54,13 @@ run_experiment "B0_baseline_9L" \
 run_experiment "D1_3a9d_12L_r16" \
     NUM_LAYERS=12 DELTA_NUM_ANCHORS=3 DELTA_RANK=16
 
-# D2: 3 anchors + 9 delta = 12L, rank=32
-run_experiment "D2_3a9d_12L_r32" \
-    NUM_LAYERS=12 DELTA_NUM_ANCHORS=3 DELTA_RANK=32
+# D2: 3 anchors + 9 delta = 12L, rank=32 (skipped)
+# run_experiment "D2_3a9d_12L_r32" \
+#     NUM_LAYERS=12 DELTA_NUM_ANCHORS=3 DELTA_RANK=32
 
-# D3: 5 anchors + 9 delta = 14L, rank=16
-run_experiment "D3_5a9d_14L_r16" \
-    NUM_LAYERS=14 DELTA_NUM_ANCHORS=5 DELTA_RANK=16
+# D3: 5 anchors + 9 delta = 14L, rank=16 (skipped)
+# run_experiment "D3_5a9d_14L_r16" \
+#     NUM_LAYERS=14 DELTA_NUM_ANCHORS=5 DELTA_RANK=16
 
 # D4: 3 anchors + 15 delta = 18L, rank=16 (deep)
 run_experiment "D4_3a15d_18L_r16" \
@@ -73,4 +73,4 @@ run_experiment "D4_3a15d_18L_r16" \
 echo "=== Sweep Complete ==="
 echo ""
 echo "Results:"
-column -t -s',' "$LOG_DIR/results.csv"
+cat "$LOG_DIR/results.csv" | tr ',' '\t'
